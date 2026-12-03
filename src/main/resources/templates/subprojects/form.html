@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${title})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="narrow">
+    <h1 th:text="${title}">Subproject</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p class="assumption"
+       th:text="|Project '${parent.name}' runs ${#temporals.format(parent.startDate, 'd MMM yyyy')} – ${#temporals.format(parent.endDate, 'd MMM yyyy')}.|">Parent window</p>
+
+    <form th:action="@{${action}}" th:object="${form}" method="post" class="fields">
+        <label for="name">Name</label>
+        <input th:field="*{name}" required maxlength="100" th:errorclass="invalid">
+
+        <label for="startDate">Start date</label>
+        <input type="date" th:field="*{startDate}" required th:errorclass="invalid"
+               th:attr="min=${parent.startDate}, max=${parent.endDate}">
+
+        <label for="endDate">End date</label>
+        <input type="date" th:field="*{endDate}" required th:errorclass="invalid"
+               th:attr="min=${parent.startDate}, max=${parent.endDate}">
+
+        <div class="actions">
+            <button type="submit">Save</button>
+            <a th:href="@{/projects/{id}(id=${parent.id})}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

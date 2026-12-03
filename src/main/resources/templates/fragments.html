@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' – Daycurve'">Daycurve</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="header">
+    <a class="brand" th:href="@{/projects}">Daycurve</a>
+    <form th:if="${signedIn}" th:action="@{/logout}" method="post">
+        <span th:text="${canEdit} ? 'Editor' : 'Viewer (read only)'">Editor</span>
+        <button type="submit" class="secondary">Log out</button>
+    </form>
+</header>
+
+<div th:fragment="messages">
+    <p class="message" role="status" th:if="${message}" th:text="${message}">Saved.</p>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}">Something is wrong.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${title})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="narrow">
+    <h1 th:text="${title}">Task</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p class="assumption"
+       th:text="|Subproject '${parent.name}' runs ${#temporals.format(parent.startDate, 'd MMM yyyy')} – ${#temporals.format(parent.endDate, 'd MMM yyyy')}.|">Parent window</p>
+
+    <form th:action="@{${action}}" th:object="${form}" method="post" class="fields">
+        <label for="name">Name</label>
+        <input th:field="*{name}" required maxlength="100" th:errorclass="invalid">
+
+        <label for="competencyId">Competency</label>
+        <select th:field="*{competencyId}" required th:errorclass="invalid">
+            <option value="">Choose…</option>
+            <option th:each="competency : ${competencies}" th:value="${competency.id}"
+                    th:text="${competency.name}">Competency</option>
+        </select>
+
+        <label for="estimatedHours">Estimated hours</label>
+        <input type="number" min="0.01" step="0.01" th:field="*{estimatedHours}" required
+               th:errorclass="invalid">
+
+        <label for="startDate">Start date</label>
+        <input type="date" th:field="*{startDate}" required th:errorclass="invalid"
+               th:attr="min=${parent.startDate}, max=${parent.endDate}">
+
+        <label for="endDate">End date (deadline)</label>
+        <input type="date" th:field="*{endDate}" required th:errorclass="invalid"
+               th:attr="min=${parent.startDate}, max=${parent.endDate}">
+
+        <div class="actions">
+            <button type="submit">Save</button>
+            <a th:href="@{/projects/{id}(id=${projectId})}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

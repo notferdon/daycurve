@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Error')}"></head>
+<body>
+<header><a class="brand" th:href="@{/projects}">Daycurve</a></header>
+<main class="narrow">
+    <h1 th:switch="${status}">
+        <span th:case="403">You do not have access to do that</span>
+        <span th:case="404">Not found</span>
+        <span th:case="*">Something went wrong</span>
+    </h1>
+    <p th:if="${status == 403}">Your account can view plans but not change them.</p>
+    <p th:if="${status == 404 and message != null and !message.isEmpty()}" th:text="${message}">Details</p>
+    <p><a th:href="@{/projects}">Back to the projects</a></p>
+</main>
+</body>
+</html>

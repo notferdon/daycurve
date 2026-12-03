@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${workspace.project().name})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main th:with="project=${workspace.project()}, forecast=${workspace.forecast()}">
+    <p><a th:href="@{/projects}">← All projects</a></p>
+    <h1 th:text="${project.name}">Project</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <p th:text="|${#temporals.format(project.startDate, 'd MMM yyyy')} – ${#temporals.format(project.endDate, 'd MMM yyyy')}|">Window</p>
+    <p>
+        Capacity: <strong th:text="${forecast.capacityPerDay()}">8.00</strong> hours per working day
+        (<span th:each="competency, loop : ${workspace.competencies()}"
+               th:if="${workspace.capacities().containsKey(competency.id)}"><span
+            th:text="|${competency.name} ${workspace.capacities().get(competency.id)}|">Backend 3.00</span>; </span>others 0)
+    </p>
+    <div class="actions" th:if="${canEdit}">
+        <a class="button secondary" th:href="@{/projects/{id}/edit(id=${project.id})}">Edit project</a>
+        <form th:action="@{/projects/{id}/delete(id=${project.id})}" method="post"
+              onsubmit="return confirm('Delete this project?')">
+            <button type="submit" class="secondary">Delete project</button>
+        </form>
+    </div>
+
+    <section>
+        <h2>Summary</h2>
+        <p class="assumption">Hours are spread evenly over each task's own working days (Monday–Friday).</p>
+        <dl class="summary">
+            <div>
+                <dt>Status</dt>
+                <dd><span class="status" th:classappend="${forecast.status().name()}"
+                          th:text="${forecast.status().label}">Status</span></dd>
+            </div>
+            <div>
+                <dt>Total hours</dt>
+                <dd th:text="${forecast.totalHours()}">0</dd>
+            </div>
+            <div>
+                <dt>Peak day</dt>
+                <dd th:if="${forecast.peakDate() != null}"
+                    th:text="|${forecast.peakDemand()} h on ${#temporals.format(forecast.peakDate(), 'EEE d MMM yyyy')}|">Peak</dd>
+                <dd th:if="${forecast.peakDate() == null}">–</dd>
+            </div>
+            <div>
+                <dt>Overloaded days</dt>
+                <dd th:text="${forecast.overloadedDays()}">0</dd>
+            </div>
+            <div>
+                <dt>Hours over capacity</dt>
+                <dd th:text="${forecast.deficitHours()}">0</dd>
+            </div>
+        </dl>
+        <div class="warning" th:unless="${forecast.competencyOverloads().isEmpty()}">
+            <strong>Competencies over their own capacity</strong>
+            <ul>
+                <li th:each="over : ${forecast.competencyOverloads()}"
+                    th:text="|${over.name()}: ${over.deficitHours()} h over, on ${over.overloadedDays()} day(s)|">Backend</li>
+            </ul>
+        </div>
+    </section>
+
+    <section>
+        <h2>Subprojects and tasks</h2>
+        <p th:if="${canEdit}">
+            <a class="button" th:href="@{/projects/{id}/subprojects/new(id=${project.id})}">New subproject</a>
+        </p>
+        <p th:if="${workspace.subprojects().isEmpty()}">No subprojects yet.</p>
+
+        <article th:each="sub : ${workspace.subprojects()}">
+            <h3 th:text="|${sub.name} · ${forecast.subprojectTotals().get(sub.id)} h|">Subproject</h3>
+            <p th:text="|${#temporals.format(sub.startDate, 'd MMM yyyy')} – ${#temporals.format(sub.endDate, 'd MMM yyyy')}|">Window</p>
+            <div class="actions" th:if="${canEdit}">
+                <a class="button secondary"
+                   th:href="@{/projects/{p}/subprojects/{s}/tasks/new(p=${project.id}, s=${sub.id})}">New task</a>
+                <a class="button secondary"
+                   th:href="@{/projects/{p}/subprojects/{s}/edit(p=${project.id}, s=${sub.id})}">Edit subproject</a>
+                <form th:action="@{/projects/{p}/subprojects/{s}/delete(p=${project.id}, s=${sub.id})}"
+                      method="post" onsubmit="return confirm('Delete this subproject?')">
+                    <button type="submit" class="secondary">Delete subproject</button>
+                </form>
+            </div>
+
+            <p th:if="${workspace.tasksBySubproject().get(sub.id).isEmpty()}">No tasks yet.</p>
+            <table th:unless="${workspace.tasksBySubproject().get(sub.id).isEmpty()}">
+                <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Competency</th>
+                    <th>Window</th>
+                    <th class="number">Hours</th>
+                    <th class="number">Hours per working day</th>
+                    <th th:if="${canEdit}">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="task : ${workspace.tasksBySubproject().get(sub.id)}"
+                    th:with="share=${forecast.taskShares().get(task.id)}">
+                    <td th:text="${task.name}">Task</td>
+                    <td th:text="${workspace.competencyName(task.competencyId)}">Competency</td>
+                    <td th:text="|${#temporals.format(task.startDate, 'd MMM')} – ${#temporals.format(task.endDate, 'd MMM yyyy')}|">Window</td>
+                    <td class="number" th:text="${task.estimatedHours}">0</td>
+                    <td class="number">
+                        <span th:text="${share.perDay()}">0</span>
+                        <small th:if="${share.perDay().compareTo(share.lastDay()) != 0}"
+                               th:text="|(last day ${share.lastDay()})|">(last day)</small>
+                    </td>
+                    <td th:if="${canEdit}">
+                        <div class="actions">
+                            <a th:href="@{/projects/{p}/subprojects/{s}/tasks/{t}/edit(p=${project.id}, s=${sub.id}, t=${task.id})}">Edit</a>
+                            <form th:action="@{/projects/{p}/subprojects/{s}/tasks/{t}/delete(p=${project.id}, s=${sub.id}, t=${task.id})}"
+                                  method="post" onsubmit="return confirm('Delete this task?')">
+                                <button type="submit" class="link">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </article>
+    </section>
+
+    <section>
+        <h2>Hours per working day</h2>
+        <th:block th:each="week : ${forecast.weeks()}">
+            <h3 th:text="|Week ${week.number()}, ${week.year()}|">Week</h3>
+            <table class="days">
+                <thead>
+                <tr>
+                    <th>Day</th>
+                    <th class="number">Demand</th>
+                    <th class="number">Capacity</th>
+                    <th class="number">Difference</th>
+                    <th>Status</th>
+                    <th>Made up of</th>
+                    <th>Per competency (demand / capacity)</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="day : ${week.days()}" th:classappend="${day.overloaded()} ? 'over'">
+                    <td>
+                        <span th:text="${#temporals.format(day.date(), 'EEE d MMM')}">Mon 5 Jan</span>
+                        <span class="bar" aria-hidden="true">
+                            <span th:style="|width: ${day.barPercent()}%|"></span>
+                        </span>
+                    </td>
+                    <td class="number" th:text="${day.demand()}">0</td>
+                    <td class="number" th:text="${day.capacity()}">0</td>
+                    <td class="number" th:text="${day.difference().signum() > 0 ? '+' : ''} + ${day.difference()}">0</td>
+                    <td th:text="${day.overloaded()} ? 'Overloaded' : 'Within'">Within</td>
+                    <td>
+                        <span th:each="part, loop : ${day.contributions()}"
+                              th:text="|${part.taskName()} ${part.hours()}${loop.last ? '' : ' · '}|">Payment 6.00</span>
+                        <span th:if="${day.contributions().isEmpty()}">–</span>
+                    </td>
+                    <td>
+                        <span class="load" th:each="load : ${day.competencies()}"
+                              th:classappend="${load.overloaded()} ? 'over'"
+                              th:text="|${load.name()} ${load.demand()} / ${load.capacity()}${load.overloaded() ? ' over' : ''}|">Backend</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </th:block>
+    </section>
+</main>
+</body>
+</html>

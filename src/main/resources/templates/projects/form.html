@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${title})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="narrow">
+    <h1 th:text="${title}">Project</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+
+    <form th:action="@{${action}}" th:object="${form}" method="post" class="fields">
+        <label for="name">Name</label>
+        <input th:field="*{name}" required maxlength="100" th:errorclass="invalid">
+
+        <label for="startDate">Start date</label>
+        <input type="date" th:field="*{startDate}" required th:errorclass="invalid">
+
+        <label for="endDate">End date (deadline)</label>
+        <input type="date" th:field="*{endDate}" required th:errorclass="invalid">
+
+        <fieldset>
+            <legend>Capacity: hours per working day</legend>
+            <p>Leave a competency empty if the project has none of it. Fill in at least one.</p>
+            <th:block th:each="competency : ${competencies}">
+                <label th:for="|capacities${competency.id}|" th:text="${competency.name}">Competency</label>
+                <input type="number" min="0.01" step="0.01" th:field="*{capacities[__${competency.id}__]}"
+                       th:errorclass="invalid">
+            </th:block>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit">Save</button>
+            <a th:href="@{${cancel}}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

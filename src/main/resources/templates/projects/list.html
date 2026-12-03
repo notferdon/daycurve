@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Projects')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+    <h1>Projects</h1>
+    <div th:replace="~{fragments :: messages}"></div>
+    <p th:if="${canEdit}"><a class="button" th:href="@{/projects/new}">New project</a></p>
+
+    <p th:if="${rows.isEmpty()}">No projects yet.</p>
+    <table th:unless="${rows.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Window</th>
+            <th class="number">Total hours</th>
+            <th class="number">Peak hours per day</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${rows}">
+            <td><a th:href="@{/projects/{id}(id=${row.project().id})}" th:text="${row.project().name}">Name</a></td>
+            <td th:text="|${#temporals.format(row.project().startDate, 'd MMM yyyy')} – ${#temporals.format(row.project().endDate, 'd MMM yyyy')}|">Window</td>
+            <td class="number" th:text="${row.forecast().totalHours()}">0</td>
+            <td class="number" th:text="${row.forecast().peakDemand()}">0</td>
+            <td>
+                <span class="status" th:classappend="${row.forecast().status().name()}"
+                      th:text="${row.forecast().status().label}">Status</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
