@@ -6,7 +6,7 @@ Daycurve is a project-capacity forecasting tool built with Spring Boot and Thyme
 
 Azure App Service: https://daycurve-10af02.azurewebsites.net/
 
-Deployment and application access have not yet been verified.
+Deployed to Azure App Service through GitHub Actions. Application access and the seed forecast have been verified.
 
 ### Demo accounts
 
